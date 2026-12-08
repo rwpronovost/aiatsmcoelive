@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<title>AI @ SMCOE Live</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pusher/8.4.0/pusher.min.js"></script>
+<style>
+  :root{
+    --permit:#22c55e; --permit-dark:#15803d;
+    --prohibit:#ef4444; --prohibit-dark:#b91c1c;
+    --depends:#f59e0b; --depends-dark:#b45309;
+    --gold:#ffd23f;
+    --ink:#201c3b; --ink-inverse:#f3effc;
+    --muted:#6b6490; --muted-inverse:rgba(243,239,252,0.72);
+    --line:#e6e2f5; --card-bg:#fffdf9;
+    --shadow:0 10px 26px rgba(0,0,0,0.35);
+    --font-display:'Fredoka', ui-rounded, sans-serif;
+    --font-body:'Nunito', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;overscroll-behavior:none;}
+  body{
+    font-family:var(--font-body);
+    background:radial-gradient(circle at 18% -8%, #3f2d79 0%, #241a4d 42%, #140d2b 100%);
+    color:var(--ink-inverse); min-height:100vh; display:flex; flex-direction:column;
+    overflow-x:hidden; position:relative;
+  }
+  .bg-glow{position:fixed;border-radius:50%;filter:blur(60px);opacity:0.35;z-index:0;pointer-events:none;animation:floaty 15s ease-in-out infinite;}
+  .bg-glow.g1{width:260px;height:260px;background:#f472b6;top:-60px;left:-70px;}
+  .bg-glow.g2{width:230px;height:230px;background:#22d3ee;bottom:-50px;right:-60px;animation-duration:19s;animation-delay:1s;}
+  .bg-glow.g3{width:200px;height:200px;background:var(--gold);top:46%;right:-80px;animation-duration:21s;animation-delay:2s;}
+  @keyframes floaty{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(16px,-20px) scale(1.07);}}
+
+  #app{flex:1;display:flex;flex-direction:column;max-width:560px;margin:0 auto;width:100%;padding:0 18px 28px;position:relative;z-index:1;}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 0 6px;position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#241a4d 70%,rgba(36,26,77,0));}
+  .brand{display:flex;align-items:center;gap:8px;font-family:var(--font-display);font-weight:600;color:var(--ink-inverse);font-size:16px;}
+  .brand .live-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 0 rgba(74,222,128,0.6);animation:pulseDot 1.6s ease-out infinite;}
+  @keyframes pulseDot{0%{box-shadow:0 0 0 0 rgba(74,222,128,0.6);}70%{box-shadow:0 0 0 7px rgba(74,222,128,0);}100%{box-shadow:0 0 0 0 rgba(74,222,128,0);}}
+  .sync-status{font-family:var(--font-body);font-weight:700;font-size:10px;letter-spacing:0.4px;text-transform:uppercase;color:var(--muted-inverse);margin-left:6px;opacity:0.75;min-width:44px;}
+  .sync-status.busy{color:#fbbf24;animation:syncPulse 0.9s ease-in-out infinite;}
+  .sync-status.flash{color:#4ade80;}
+  .sync-status.errored{color:#f87171;}
+  @keyframes syncPulse{0%,100%{opacity:0.5;}50%{opacity:1;}}
+  .topbar-actions{display:flex;gap:8px;}
+  .iconbtn{border:none;background:rgba(255,255,255,0.12);box-shadow:0 2px 0 rgba(0,0,0,0.2);border-radius:12px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;color:var(--ink-inverse);}
+  .iconbtn:active{transform:translateY(2px);}
+
+  .screen{display:none;flex:1;flex-direction:column;animation:fadein .15s ease;}
+  .screen.active{display:flex;}
+  @keyframes fadein{from{opacity:0.45;transform:translateY(3px);}to{opacity:1;transform:translateY(0);}}
+
+  h1{font-family:var(--font-display);color:var(--ink-inverse);}
+  h2{font-family:var(--font-display);font-size:19px;margin:0 0 10px;color:var(--ink-inverse);}
+  p.lead{color:var(--muted-inverse);font-size:14.5px;line-height:1.5;margin:0 0 16px;text-align:center;}
+
+  .logo-wrap{text-align:center;margin:8px 0 16px;}
+  .logo-dice{font-size:40px;animation:bob 2.6s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-4deg);}50%{transform:translateY(-6px) rotate(4deg);}}
+  .arcade-title{font-family:var(--font-display);font-size:30px;font-weight:700;margin:8px 0 2px;background:linear-gradient(90deg,var(--gold),#f472b6,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(0,0,0,0.3));}
+  .arcade-subtitle{font-family:var(--font-display);font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted-inverse);margin:0 0 6px;}
+
+  .big-choice-row{display:flex;flex-direction:column;gap:14px;margin-top:6px;}
+  .big-choice{
+    position:relative;overflow:hidden;border:none;border-radius:24px;padding:22px 20px;color:#fff;text-align:left;cursor:pointer;
+    box-shadow:0 10px 0 rgba(0,0,0,0.22), 0 18px 30px rgba(0,0,0,0.3);transition:transform .1s ease, box-shadow .1s ease;
+  }
+  .big-choice:active{transform:translateY(5px);box-shadow:0 5px 0 rgba(0,0,0,0.22), 0 8px 16px rgba(0,0,0,0.25);}
+  .big-choice.host{background:linear-gradient(135deg,#8b5cf6,#5b21b6);}
+  .big-choice.join{background:linear-gradient(135deg,#22d3ee,#0e7490);}
+  .big-choice h3{font-family:var(--font-display);font-size:21px;margin:6px 0 2px;}
+  .big-choice p{margin:0;font-size:13px;opacity:0.92;}
+  .big-choice .ic{font-size:30px;}
+
+  .tile-list{display:flex;flex-direction:column;gap:14px;margin-top:6px;}
+  .tile{position:relative;overflow:hidden;border:none;border-radius:22px;padding:18px;color:#fff;text-align:left;cursor:pointer;box-shadow:0 9px 0 rgba(0,0,0,0.22), 0 16px 26px rgba(0,0,0,0.3);transition:transform .1s ease, box-shadow .1s ease;}
+  .tile:active{transform:translateY(5px);box-shadow:0 4px 0 rgba(0,0,0,0.22), 0 7px 14px rgba(0,0,0,0.25);}
+  .tile-row{display:flex;align-items:flex-start;gap:14px;}
+  .tile-icon{font-size:30px;flex-shrink:0;}
+  .tile h3{font-family:var(--font-display);font-size:19px;margin:0 0 2px;}
+  .tile p{margin:0;font-size:12.5px;opacity:0.92;line-height:1.4;}
+
+  .textlink{background:none;border:none;color:#93c5fd;font-size:13.5px;font-weight:700;font-family:var(--font-display);cursor:pointer;padding:10px 0;text-align:center;}
+  .source-note{font-size:11px;color:var(--muted-inverse);text-align:center;margin-top:14px;line-height:1.5;}
+
+  .primary-btn{border:none;font-family:var(--font-display);background:linear-gradient(180deg,#8b5cf6,#6d28d9);color:#fff;font-size:15.5px;font-weight:600;padding:16px 20px;border-radius:16px;cursor:pointer;box-shadow:0 6px 0 #4c1d95, 0 10px 20px rgba(0,0,0,0.3);transition:transform .08s ease, box-shadow .08s ease;width:100%;}
+  .primary-btn:active{transform:translateY(4px);box-shadow:0 2px 0 #4c1d95, 0 4px 10px rgba(0,0,0,0.25);}
+  .primary-btn:disabled{opacity:0.5;cursor:default;}
+  .ghost-btn{border:1.5px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.08);color:var(--ink-inverse);font-family:var(--font-display);font-size:13.5px;font-weight:600;padding:11px 16px;border-radius:12px;cursor:pointer;}
+  .ghost-btn:active{transform:translateY(2px);}
+
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:12.5px;font-weight:700;color:var(--muted-inverse);margin-bottom:6px;font-family:var(--font-display);}
+  .field input{
+    width:100%;border:none;border-radius:14px;padding:14px 16px;font-size:18px;font-family:var(--font-display);
+    background:rgba(255,255,255,0.1);color:var(--ink-inverse);text-align:center;letter-spacing:2px;text-transform:uppercase;
+  }
+  .field input::placeholder{color:var(--muted-inverse);letter-spacing:1px;text-transform:none;}
+  .field input.name-input{text-transform:none;letter-spacing:normal;font-family:var(--font-body);font-size:16px;font-weight:700;}
+
+  .setup-banner{background:#2b1b4d;border:2px dashed #7c3aed;border-radius:18px;padding:18px;margin-bottom:16px;}
+  .setup-banner h3{font-family:var(--font-display);margin:0 0 8px;color:var(--gold);font-size:16px;}
+  .setup-banner p{font-size:13px;color:var(--muted-inverse);line-height:1.6;margin:0 0 6px;}
+  .setup-banner code{background:rgba(0,0,0,0.3);padding:1px 6px;border-radius:5px;font-size:12px;word-break:break-all;}
+
+  .room-code-box{text-align:center;margin:6px 0 18px;}
+  .room-code-box .label{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted-inverse);font-family:var(--font-display);}
+  .room-code-box .code{font-family:var(--font-display);font-size:48px;font-weight:700;letter-spacing:8px;color:var(--gold);text-shadow:0 3px 0 rgba(0,0,0,0.3);}
+  .player-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 20px;justify-content:center;}
+  .player-chip{background:rgba(255,255,255,0.12);border-radius:20px;padding:8px 14px;font-size:13.5px;font-weight:700;display:flex;align-items:center;gap:6px;}
+  .player-chip .avatar{width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#a78bfa,#60a5fa);display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:800;color:#1a1033;}
+  .player-chip.host-chip{background:rgba(255,210,63,0.18);}
+  .waiting-pulse{text-align:center;color:var(--muted-inverse);font-size:13.5px;padding:10px 0;}
+  .waiting-pulse .dotflash{display:inline-block;animation:dotflash 1.2s ease-in-out infinite;}
+  @keyframes dotflash{0%,100%{opacity:0.3;}50%{opacity:1;}}
+
+  .stage{position:relative;flex:1;display:flex;align-items:center;justify-content:center;margin:4px 0 14px;min-height:220px;}
+  .peek-card{position:absolute;inset:0;background:var(--card-bg);border-radius:26px;box-shadow:var(--shadow);}
+  .peek-card.p1{transform:rotate(-4deg) translateY(6px);opacity:0.75;z-index:1;}
+  .peek-card.p2{transform:rotate(5deg) translateY(10px);opacity:0.5;z-index:0;}
+  .swipe-card{position:relative;z-index:2;width:100%;background:var(--card-bg);border-radius:26px;box-shadow:var(--shadow);padding:36px 24px;min-height:220px;display:flex;align-items:center;justify-content:center;text-align:center;border:5px solid #fff;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;}
+  .swipe-card:active{cursor:grabbing;}
+  .swipe-card.enter{animation:cardIn .4s cubic-bezier(.2,.8,.3,1);}
+  @keyframes cardIn{from{opacity:0;transform:translateX(26px) rotate(2deg) scale(0.97);}to{opacity:1;transform:translateX(0) rotate(0) scale(1);}}
+  .swipe-card p{font-family:var(--font-body);font-weight:700;font-size:19.5px;line-height:1.42;color:var(--ink);margin:0;}
+  .corner-mark{position:absolute;font-size:15px;opacity:0.45;}
+  .corner-mark.tl{top:12px;left:14px;}
+  .corner-mark.br{bottom:12px;right:14px;transform:rotate(180deg);}
+  .drag-stamp{position:absolute;top:18px;font-family:var(--font-display);font-weight:700;font-size:17px;padding:7px 13px;border-radius:10px;border:4px solid;opacity:0;pointer-events:none;background:rgba(255,255,255,0.92);}
+  .drag-stamp.permit{left:14px;color:var(--permit-dark);border-color:var(--permit-dark);transform:rotate(-8deg);}
+  .drag-stamp.prohibit{right:14px;color:var(--prohibit-dark);border-color:var(--prohibit-dark);transform:rotate(8deg);}
+  .drag-stamp.depends{left:50%;transform:translateX(-50%) rotate(-5deg);color:var(--depends-dark);border-color:var(--depends-dark);}
+
+  .deck-label-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted-inverse);font-weight:700;margin-bottom:6px;}
+  #progressDots{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;}
+  #progressDots::-webkit-scrollbar{display:none;}
+  .pdot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.22);flex-shrink:0;}
+  .pdot.current{width:13px;height:13px;box-shadow:0 0 0 3px rgba(255,255,255,0.35);}
+
+  .answer-progress{display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,0.08);border-radius:14px;padding:10px;margin-bottom:12px;font-family:var(--font-display);font-size:13.5px;}
+  .answer-progress .bar{flex:1;height:7px;border-radius:5px;background:rgba(255,255,255,0.15);overflow:hidden;}
+  .answer-progress .fill{height:100%;background:linear-gradient(90deg,#4ade80,#22d3ee);transition:width .3s ease;}
+
+  .action-bar{display:flex;gap:10px;margin-bottom:14px;}
+  .arcade-btn{flex:1;border:none;border-radius:18px;padding:12px 6px;font-family:var(--font-display);font-weight:600;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:transform .08s ease, box-shadow .08s ease;}
+  .arcade-btn .ic{font-size:22px;}
+  .arcade-btn .lb{font-size:10px;letter-spacing:0.3px;text-transform:uppercase;}
+  .arcade-btn.selected{outline:3px solid #fff;outline-offset:-3px;}
+  .arcade-permit{background:linear-gradient(180deg,#4ade80,var(--permit));box-shadow:0 6px 0 var(--permit-dark), 0 9px 16px rgba(0,0,0,0.3);}
+  .arcade-prohibit{background:linear-gradient(180deg,#f87171,var(--prohibit));box-shadow:0 6px 0 var(--prohibit-dark), 0 9px 16px rgba(0,0,0,0.3);}
+  .arcade-depends{background:linear-gradient(180deg,#fbbf24,var(--depends));box-shadow:0 6px 0 var(--depends-dark), 0 9px 16px rgba(0,0,0,0.3);}
+  .arcade-btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,0.3), 0 4px 8px rgba(0,0,0,0.25) !important;}
+  .arcade-btn.bounce{animation:bouncePop .3s ease;}
+  @keyframes bouncePop{0%{transform:scale(1);}45%{transform:scale(1.08);}100%{transform:scale(1);}}
+
+  .footer-row{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+
+  .inline-reflect{display:none;position:relative;background:#fff6cf;border-radius:4px 4px 14px 14px;padding:18px 16px 16px;margin:-4px 0 16px;box-shadow:0 8px 20px rgba(0,0,0,0.3);color:var(--ink);border-left:4px solid #f1dc8d;border-right:4px solid #f1dc8d;border-bottom:4px solid #f1dc8d;}
+  .inline-reflect.pop{animation:popIn .3s cubic-bezier(.3,1.4,.4,1);}
+  @keyframes popIn{from{opacity:0;transform:translateY(-8px) scale(0.97);}to{opacity:1;transform:translateY(0) scale(1);}}
+  .inline-reflect-head{font-family:var(--font-display);font-weight:600;color:var(--depends-dark);margin-bottom:8px;font-size:14px;}
+  .inline-reflect label{font-size:12px;font-weight:700;color:var(--muted);display:block;margin:8px 0 4px;}
+  .inline-reflect textarea{width:100%;border:1.5px solid #e9d896;border-radius:10px;padding:9px 10px;font-size:13.5px;font-family:var(--font-body);color:var(--ink);resize:vertical;min-height:40px;background:#fffdf2;}
+
+  .tray{background:var(--card-bg);border-radius:18px;box-shadow:var(--shadow);padding:14px;margin-bottom:14px;color:var(--ink);border-top:6px solid;}
+  .tray h3{margin:0 0 10px;font-family:var(--font-display);font-size:14px;text-transform:uppercase;letter-spacing:0.4px;display:flex;align-items:center;gap:8px;color:var(--ink);}
+  .tray-badge{background:var(--ink);color:#fff;border-radius:20px;padding:2px 9px;font-size:11.5px;margin-left:auto;}
+  .resp-chip{background:#f4f1fb;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:13px;margin-bottom:8px;color:var(--ink);}
+  .resp-chip:last-child{margin-bottom:0;}
+  .resp-chip .name{font-weight:800;}
+  .resp-chip .note{display:block;margin-top:4px;font-size:12px;color:var(--muted);font-style:italic;}
+  .empty-chip{font-size:12.5px;color:var(--muted);font-style:italic;}
+
+  .highlight-card{background:rgba(255,255,255,0.08);border-radius:16px;padding:14px;margin-bottom:10px;}
+  .highlight-card h4{margin:0 0 4px;font-family:var(--font-display);font-size:13.5px;color:var(--gold);}
+  .highlight-card p{margin:0;font-size:13px;color:var(--muted-inverse);}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1a1033;color:#fff;padding:11px 18px;border-radius:30px;font-size:13px;box-shadow:0 8px 20px rgba(0,0,0,0.4);opacity:0;pointer-events:none;transition:opacity .25s ease;z-index:50;max-width:90%;text-align:center;}
+  .toast.show{opacity:1;}
+  #stampLayer{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:56;}
+  .stamp-pop{font-family:var(--font-display);font-weight:700;font-size:26px;letter-spacing:0.5px;background:#fff;border:6px solid;border-radius:16px;padding:12px 24px;transform:scale(0.4) rotate(-8deg);opacity:0;transition:transform .25s cubic-bezier(.3,1.5,.4,1), opacity .2s ease;box-shadow:0 10px 30px rgba(0,0,0,0.4);}
+  .stamp-pop.show{transform:scale(1) rotate(-8deg);opacity:1;}
+  .confetti-piece{position:fixed;top:-12px;width:9px;height:14px;z-index:57;pointer-events:none;animation-name:confettiFall;animation-timing-function:ease-in;animation-fill-mode:forwards;}
+  @keyframes confettiFall{to{top:112vh;opacity:0.85;}}
+
+  .modal-backdrop{position:fixed;inset:0;background:rgba(10,6,24,0.6);display:none;align-items:flex-end;justify-content:center;z-index:40;}
+  .modal-backdrop.show{display:flex;}
+  .modal{background:#fff;width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:22px 20px 28px;box-shadow:0 -10px 30px rgba(0,0,0,0.3);color:var(--ink);}
+  .modal h3{margin:0 0 10px;font-family:var(--font-display);color:var(--ink);}
+  .modal p{font-size:14px;color:var(--muted);margin:0 0 16px;line-height:1.5;}
+
+  .connwarn{display:none;text-align:center;color:#fca5a5;font-size:12.5px;padding:6px 0;}
+</style>
+</head>
+<body>
+
+<div class="bg-glow g1"></div>
+<div class="bg-glow g2"></div>
+<div class="bg-glow g3"></div>
+
+<div id="app">
+  <div class="topbar">
+    <div class="brand"><span class="live-dot" id="liveDot" style="display:none;"></span>&#127922; AI @ SMCOE Live<span class="sync-status" id="syncStatus"></span></div>
+    <div class="topbar-actions">
+      <button class="iconbtn" id="soundBtn" title="Sound" aria-label="Toggle sound">&#128266;</button>
+      <button class="iconbtn" id="homeBtn" title="Home" aria-label="Home">&#8962;</button>
+    </div>
+  </div>
+
+  <!-- HOME -->
+  <section class="screen active" id="screen-home">
+    <div class="logo-wrap">
+      <div class="logo-dice">&#127922;</div>
+      <h1 class="arcade-title">AI @ SMCOE Live</h1>
+      <p class="arcade-subtitle">Play together, in real time</p>
+    </div>
+    <p class="lead">One scenario at a time, everyone answers on their own phone, then the room sees where everybody landed &mdash; great for sparking the discussion, wherever people are.</p>
+
+    <div id="setupBanner" class="setup-banner" style="display:none;">
+      <h3>&#9888;&#65039; One-time setup needed</h3>
+      <p>This file needs a small Google Apps Script "relay" so phones can sync through your SMCOE Google account &mdash; no Firebase, no new service. Open <code>ai-at-smcoe-multiplayer.html</code> in a text editor, find the <code>SYNC_ENDPOINT</code> constant near the top of the script, and paste in your deployed Web App URL. See the setup steps Robert was given separately (or ask whoever set this up).</p>
+    </div>
+
+    <div class="big-choice-row" id="homeActions" style="display:none;">
+      <button class="big-choice host" id="hostBtn"><div class="ic">&#127919;</div><h3>Host a Game</h3><p>Pick a deck, get a room code, invite others.</p></button>
+      <button class="big-choice join" id="joinBtn"><div class="ic">&#127918;</div><h3>Join a Game</h3><p>Got a room code from someone? Hop in here.</p></button>
+    </div>
+
+    <button class="textlink" id="practiceLink">&#10067; How to play (solo demo)</button>
+    <p class="source-note">Cards adapted from The Rithm Project &middot; SMCOE edition</p>
+  </section>
+
+  <!-- HOST: PICK DECK -->
+  <section class="screen" id="screen-host-deck">
+    <h2 style="text-align:center;">Pick a deck to host</h2>
+    <p class="lead">Everyone who joins your room will play this deck together.</p>
+    <div class="tile-list" id="hostDeckList"></div>
+    <button class="ghost-btn" id="backFromHostDeck">&larr; Back</button>
+  </section>
+
+  <!-- JOIN -->
+  <section class="screen" id="screen-join">
+    <h2 style="text-align:center;">Join a game</h2>
+    <p class="lead">Ask the host for the 4-letter room code.</p>
+    <div class="field">
+      <label>Room code</label>
+      <input type="text" id="joinCodeInput" maxlength="4" placeholder="ABCD">
+    </div>
+    <div class="field">
+      <label>Your name</label>
+      <input type="text" class="name-input" id="joinNameInput" maxlength="24" placeholder="e.g. Robert">
+    </div>
+    <button class="primary-btn" id="joinSubmitBtn">Join room</button>
+    <button class="ghost-btn" style="margin-top:10px;width:100%;" id="backFromJoin">&larr; Back</button>
+  </section>
+
+  <!-- HOW TO PLAY -->
+  <section class="screen" id="screen-practice">
+    <h2 style="text-align:center;">How to play</h2>
+    <p class="lead">Swipe the card right to permit it, left to prohibit it, or up if it depends. Or tap a button below.</p>
+    <div class="stage" style="min-height:200px;">
+      <div class="swipe-card" id="practiceSwipeCard">
+        <p>Using AI to craft a &ldquo;heartfelt&rdquo; apology to your officemate for an error in judgment.</p>
+        <div class="drag-stamp permit" id="pStampPermit">&#9989; PERMIT</div>
+        <div class="drag-stamp prohibit" id="pStampProhibit">&#128683; NOPE</div>
+        <div class="drag-stamp depends" id="pStampDepends">&#129300; DEPENDS?</div>
+      </div>
+    </div>
+    <div class="action-bar">
+      <button class="arcade-btn arcade-permit" data-demo="permit"><span class="ic">&#9989;</span><span class="lb">Permit</span></button>
+      <button class="arcade-btn arcade-depends" data-demo="depends"><span class="ic">&#129300;</span><span class="lb">Depends</span></button>
+      <button class="arcade-btn arcade-prohibit" data-demo="prohibit"><span class="ic">&#128683;</span><span class="lb">Prohibit</span></button>
+    </div>
+    <p class="lead" style="margin-top:4px;">In a real room, once everyone answers, the card flips to show how the whole group voted &mdash; that's your cue to talk it through.</p>
+    <button class="primary-btn" id="practiceDoneBtn">Got it</button>
+  </section>
+
+  <!-- LOBBY -->
+  <section class="screen" id="screen-lobby">
+    <h2 style="text-align:center;" id="lobbyDeckName">Lobby</h2>
+    <div class="room-code-box">
+      <div class="label">Room code</div>
+      <div class="code" id="lobbyCode">----</div>
+      <button class="textlink" id="copyLinkBtn">&#128279; Copy invite link</button>
+    </div>
+    <p class="lead">Players in the room:</p>
+    <div class="player-chips" id="lobbyPlayers"></div>
+    <button class="primary-btn" id="startGameBtn" style="display:none;">Start game</button>
+    <p class="waiting-pulse" id="guestWaitingText" style="display:none;">Waiting for the host to start<span class="dotflash">&hellip;</span></p>
+    <button class="ghost-btn" style="margin-top:12px;width:100%;" id="leaveFromLobbyBtn">Leave room</button>
+  </section>
+
+  <!-- GAME -->
+  <section class="screen" id="screen-game">
+    <div class="deck-label-row"><span id="deckNameLabel"></span><span id="cardCounter"></span></div>
+    <div id="progressDots"></div>
+    <p class="connwarn" id="connWarn">Having trouble reaching the room &mdash; retrying&hellip;</p>
+
+    <div class="stage">
+      <div class="peek-card p2"></div>
+      <div class="peek-card p1"></div>
+      <div class="swipe-card" id="swipeCard">
+        <div class="corner-mark tl">&#129302;</div>
+        <p id="cardText"></p>
+        <div class="corner-mark br">&#129302;</div>
+        <div class="drag-stamp permit" id="stampPermitPreview">&#9989; PERMIT</div>
+        <div class="drag-stamp prohibit" id="stampProhibitPreview">&#128683; NOPE</div>
+        <div class="drag-stamp depends" id="stampDependsPreview">&#129300; DEPENDS?</div>
+      </div>
+    </div>
+
+    <div class="answer-progress" id="answerProgress" style="display:none;">
+      <span id="answerProgressText">0 / 0 answered</span>
+      <div class="bar"><div class="fill" id="answerProgressFill" style="width:0%;"></div></div>
+    </div>
+
+    <div class="action-bar">
+      <button class="arcade-btn arcade-permit" data-choice="permit"><span class="ic">&#9989;</span><span class="lb">Permit</span></button>
+      <button class="arcade-btn arcade-depends" data-choice="depends"><span class="ic">&#129300;</span><span class="lb">Depends</span></button>
+      <button class="arcade-btn arcade-prohibit" data-choice="prohibit"><span class="ic">&#128683;</span><span class="lb">Prohibit</span></button>
+    </div>
+
+    <div class="inline-reflect" id="inlineReflect">
+      <div class="inline-reflect-head">&#129300; What would tip this one way or the other?</div>
+      <label>What would make this feel OK to permit?</label>
+      <textarea id="inlineToPermit" placeholder="e.g. with consent, with disclosure, below a certain stakes level..."></textarea>
+      <label>What would make this clearly prohibited?</label>
+      <textarea id="inlineToProhibit" placeholder="e.g. without review, affecting a real person, high stakes..."></textarea>
+      <button class="primary-btn" id="inlineSubmitBtn" style="margin-top:12px;">Submit answer &rarr;</button>
+    </div>
+
+    <p class="waiting-pulse" id="gameWaitingText" style="display:none;">Answer locked in &mdash; waiting on the rest of the room<span class="dotflash">&hellip;</span></p>
+
+    <div class="footer-row">
+      <button class="ghost-btn" id="myPicksBtn">My picks so far</button>
+      <button class="ghost-btn" id="hostRevealNowBtn" style="display:none;">Reveal now</button>
+    </div>
+  </section>
+
+  <!-- MY PICKS (read-only personal recap, mid-game) -->
+  <section class="screen" id="screen-mypicks">
+    <h2 style="text-align:center;">Your picks so far</h2>
+    <p class="lead">Just for you &mdash; this doesn't show anyone else's answers.</p>
+    <div id="myPicksCols"></div>
+    <button class="primary-btn" id="backFromMyPicks">Back to the game</button>
+  </section>
+
+  <!-- REVEAL -->
+  <section class="screen" id="screen-reveal">
+    <h2 style="text-align:center;">Here's where everyone landed</h2>
+    <div class="swipe-card" style="margin-bottom:16px;min-height:auto;padding:22px;width:100%;">
+      <p id="revealCardText" style="font-size:16.5px;"></p>
+    </div>
+    <div id="revealCols"></div>
+    <button class="primary-btn" id="hostNextBtn" style="display:none;">Next card &rarr;</button>
+    <p class="waiting-pulse" id="guestRevealWaitText" style="display:none;">Waiting for the host to continue<span class="dotflash">&hellip;</span></p>
+  </section>
+
+  <!-- FINAL SUMMARY -->
+  <section class="screen" id="screen-summary">
+    <div style="text-align:center;margin:4px 0 10px;"><div style="font-size:46px;">&#127942;</div></div>
+    <h1 style="text-align:center;">Deck complete!</h1>
+    <p class="lead">Here's how the whole room landed, card by card.</p>
+
+    <h2>Easiest calls</h2>
+    <div id="consensusCols"></div>
+    <h2>Hardest calls</h2>
+    <div id="splitCols"></div>
+
+    <h2>Full breakdown</h2>
+    <div id="summaryCols"></div>
+
+    <h2>Discussion prompts</h2>
+    <div class="highlight-card"><h4>The line</h4><p>What made a scenario cross from fine to not fine for the group? Is there an underlying principle behind that shift?</p></div>
+    <div class="highlight-card"><h4>Uncomfortable truth</h4><p>Did anyone realize they already do something they placed on the &ldquo;should be prohibited&rdquo; side?</p></div>
+
+    <button class="primary-btn" id="shareBtn">Copy results to share</button>
+    <button class="ghost-btn" style="margin-top:10px;width:100%;" id="leaveFromSummaryBtn">Leave room</button>
+    <p class="source-note">Cards adapted from The Rithm Project &middot; SMCOE edition</p>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+<div id="stampLayer"></div>
+
+<div class="modal-backdrop" id="rejoinModal">
+  <div class="modal">
+    <h3>Rejoin your last room?</h3>
+    <p id="rejoinText"></p>
+    <button class="primary-btn" id="rejoinYesBtn" style="margin-bottom:10px;">Rejoin</button>
+    <button class="ghost-btn" id="rejoinNoBtn" style="width:100%;">Start fresh</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="hostNameModal">
+  <div class="modal">
+    <h3>What should the room call you?</h3>
+    <div class="field" style="margin-top:4px;">
+      <input type="text" class="name-input" id="hostNameInput" maxlength="24" placeholder="e.g. Robert" style="text-align:left;">
+    </div>
+    <button class="primary-btn" id="hostNameConfirmBtn" style="margin-bottom:10px;">Create room</button>
+    <button class="ghost-btn" id="hostNameCancelBtn" style="width:100%;">Cancel</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     SYNC SETUP — REQUIRED BEFORE THIS FILE WORKS
+     This uses a Google Sheet + a tiny Apps Script "web app" as
+     the relay between phones, instead of Firebase — so it runs
+     entirely inside a Google Workspace account you're already
+     allowed to use (no new service, no personal/work account
+     question).
+
+     1. A Google Sheet called "AI @ SMCOE Live — Game Backend"
+        should already exist, with tabs Rooms / Players / Answers
+        and header rows in place.
+     2. Open that Sheet > Extensions > Apps Script.
+     3. Delete any starter code and paste in the Code.gs Robert
+        was given separately (it implements doPost/doGet).
+     4. Click Deploy > New deployment > gear icon > Web app.
+        Set "Execute as" to Me, and "Who has access" to Anyone.
+        Click Deploy, authorize it, and copy the Web app URL.
+     5. Paste that URL into SYNC_ENDPOINT below, replacing the
+        placeholder. Save this file. No build step required.
+
+     Note: "Who has access: Anyone" is required so players don't
+     have to sign in to a Google account just to play. That also
+     means anyone who has this exact URL could call the same
+     actions — acceptable for a casual low-stakes icebreaker, but
+     worth knowing plainly rather than assuming it's private.
+     ============================================================ */
+  const SYNC_ENDPOINT = "https://script.google.com/macros/s/AKfycbwVlE9bW2xd4RTujy-tnNC7OuApOLlYXObqNgQyXYU7LBaBWWnirxOHgfWgeH3dTcgR/exec";
+
+  // Pusher now pushes a "something changed" nudge the instant a write
+  // happens (see below), so polling on a short timer is no longer the
+  // primary way updates arrive — it's just a safety net in case a push
+  // is ever missed (dropped connection, brief network blip). Hence the
+  // much longer interval than the old poll-only version used.
+  const POLL_MS = 6000;
+  const PUSHER_KEY = "22df6f71c146c727f7f8";
+  const PUSHER_CLUSTER = "us3";
+
+  function isSyncConfigured(){
+    return !!(SYNC_ENDPOINT && SYNC_ENDPOINT.indexOf("PASTE_YOUR_") !== 0);
+  }
+
+  /* ---------- LIVE SYNC STATUS INDICATOR ----------
+     Players kept telling us they couldn't tell whether the app was
+     "thinking" or just stuck. This gives a persistent, always-updating
+     signal so the screen never goes silently dead mid-request. */
+  let inFlightCalls = 0;
+  function updateSyncStatus(){
+    const el = document.getElementById("syncStatus");
+    if(!el) return;
+    if(inFlightCalls > 0){
+      el.textContent = "syncing…";
+      el.classList.add("busy");
+    } else {
+      el.textContent = "synced";
+      el.classList.remove("busy");
+      el.classList.remove("errored");
+      el.classList.add("flash");
+      setTimeout(() => el.classList.remove("flash"), 400);
+    }
+  }
+
+  async function callApi(action, params){
+    const body = Object.assign({ action: action }, params || {});
+    inFlightCalls++; updateSyncStatus();
+    try{
+      const res = await fetch(SYNC_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" }, // avoids a CORS preflight Apps Script can't answer
+        body: JSON.stringify(body)
+      });
+      if(!res.ok) throw new Error("http_" + res.status);
+      return await res.json();
+    } finally {
+      inFlightCalls = Math.max(0, inFlightCalls - 1);
+      updateSyncStatus();
+    }
+  }
+
+  function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+  // Sheets-as-a-database over Apps Script has a known rough edge: a write
+  // in one execution isn't always instantly visible to a read in the very
+  // next execution, even with an explicit flush server-side. A host action
+  // landing right on that seam comes back "not_found"/"not_host" even
+  // though the room is completely fine a few hundred ms later. Rather than
+  // surface that to a host mid-game, retry the same call once after a
+  // short pause before treating it as a real problem.
+  async function callApiHostAction(action, params){
+    let result = await callApi(action, params);
+    let attempt = 0;
+    const backoffs = [400, 900];
+    while(result && (result.error === "not_found" || result.error === "not_host") && attempt < backoffs.length){
+      await sleep(backoffs[attempt]);
+      result = await callApi(action, params);
+      attempt++;
+    }
+    return result;
+  }
+
+  /* ============================================================
+     DECKS — same scenarios as the other editions.
+     ============================================================ */
+  const DECKS = [
+    {
+      id: "cis",
+      name: "CIS Team Edition",
+      description: "Scenarios for curriculum & instructional services staff.",
+      icon: "🏫",
+      cards: [
+        "Using AI to generate a flyer for an upcoming professional learning series.",
+        "Using AI to track your interactions with districts and their upcoming needs.",
+        "Using AI to create and publish a guidance document for districts based on state recommendations.",
+        "Using AI to animate a real photograph of a teacher working with a student into a 5-second video.",
+        "Using AI to clone the voice of a district leader to narrate a video.",
+        "Using an AI-generated fictional voice that is not based on a real person to narrate a video.",
+        "Allowing AI to respond directly to emails from teachers about standards and best practices.",
+        "Allowing AI to respond directly to colleagues’ inquiries about scheduling a meeting.",
+        "Deploying a public-facing AI chatbot on your content-area webpage to answer questions.",
+        "Using AI to rewrite a heated message to a board member in a more neutral tone.",
+        "Tasking an AI agent with monitoring local school board agendas and alerting you to items related to your content area.",
+        "Using AI to create LinkedIn posts highlighting recent trainings you have led.",
+        "Using AI to generate realistic-looking images of teachers or students for a professional learning flyer.",
+        "Using AI to generate cartoon-style images of teachers or students for a professional learning flyer.",
+        "Using AI to record a virtual meeting without informing the other participants.",
+        "Using AI to record a one-on-one in-person meeting without informing the other participant.",
+        "Sending an AI agent to attend a virtual meeting with a district in your place when you are double-booked.",
+        "Using AI to recommend how to spend a two-hour gap between meetings.",
+        "Uploading an email thread with a local district to AI to summarize the district’s concerns and recommend a response.",
+        "Using AI to identify themes in anonymous feedback from a professional learning session.",
+        "Using AI to identify which named participants appear resistant to an initiative based on their survey comments.",
+        "Using AI to draft a section of a grant application or grant report submitted under your name.",
+        "Using AI to redact student or personnel information from a report before sharing it outside your team.",
+        "Using AI to translate a family-facing communication into another language before sending it to schools for distribution."
+      ]
+    },
+    {
+      id: "arts",
+      name: "Arts Teachers Edition",
+      description: "Scenarios for visual arts educators.",
+      icon: "🎨",
+      cards: [
+        "Using AI to generate thumbnail sketches for a mural before developing the final design by hand.",
+        "Using AI to generate a reference image for a lesson on perspective or shading.",
+        "Using AI to help a student brainstorm themes or concepts for an artwork without generating visual material.",
+        "Using AI to generate a semester’s worth of drawing prompts aligned with visual arts standards.",
+        "Using AI to generate images “in the style of” a specific living artist for a class exercise on style study.",
+        "Using AI to generate images “in the style of” a student in the class, without asking them, as an example for the group.",
+        "Using AI to generate images without naming or requesting the style of a particular artist.",
+        "Using AI to retouch a student’s photography submission before entering it in a competition.",
+        "Allowing AI to score student artwork against a rubric.",
+        "Using AI to write an artist statement on behalf of a student for their portfolio.",
+        "Using AI to recommend which pieces should be included in a public exhibition.",
+        "Using AI to organize a collection of artwork into themes for a curator to review.",
+        "Using AI to create alt text for artwork displayed in an online exhibition.",
+        "Using AI to translate exhibition labels and artist statements into another language before publication.",
+        "Using AI to generate a finished illustration for a school arts campaign.",
+        "Using AI to generate culturally specific imagery for a school mural or public artwork.",
+        "Using AI to create several variations of an existing school logo, mascot, or visual identity.",
+        "Using AI to animate a photograph of a student’s artwork for a social media post.",
+        "Using AI to remove a person or object from a documentary photograph before publishing it.",
+        "Using AI to colorize an archival photograph when the original colors are unknown.",
+        "Using AI to animate an archival photograph for a community-history exhibition.",
+        "Using a premium AI image tool for an assignment when some students only have access to the free version."
+      ]
+    }
+  ];
+
+  const CATS = {
+    permit:   { label: "Should be permitted",  dark: "#15803d", icon: "✅", stampText: "PERMITTED!" },
+    depends:  { label: "It depends",           dark: "#b45309", icon: "🤔", stampText: "DEPENDS" },
+    prohibit: { label: "Should be prohibited", dark: "#b91c1c", icon: "🚫", stampText: "PROHIBITED!" }
+  };
+  const CAT_ORDER = ["permit","depends","prohibit"];
+
+  function deckById(id){ return DECKS.find(d => d.id === id); }
+
+  /* ---------- SESSION STATE ---------- */
+  function getPlayerId(){
+    let id = null;
+    try{ id = localStorage.getItem("aiAtSmcoe_mp_playerId"); }catch(e){}
+    if(!id){
+      id = "p-" + Math.random().toString(36).slice(2,10) + Date.now().toString(36);
+      try{ localStorage.setItem("aiAtSmcoe_mp_playerId", id); }catch(e){}
+    }
+    return id;
+  }
+
+  const session = {
+    roomCode: null, playerId: getPlayerId(), playerName: "", isHost: false,
+    deckId: null, phase: null, cardIndex: 0,
+    players: {}, roundAnswers: {}, myAnswers: {}
+  };
+  let pollTimer = null;
+  let pendingRejoin = null;
+  let lastSeenKey = ""; // phase+cardIndex, to fire transition effects only once
+  let lastFanfareKey = ""; // separate tracker so the reveal fanfare plays exactly once per card
+  let optimisticKey = ""; // phase+cardIndex we just applied locally ourselves
+  let optimisticUntil = 0; // until this timestamp, don't let a stale poll override optimisticKey
+  let consecutiveFailures = 0;
+
+  function persistLocalSession(){
+    try{ localStorage.setItem("aiAtSmcoe_mp_session", JSON.stringify({ roomCode: session.roomCode, playerName: session.playerName })); }catch(e){}
+  }
+  function clearLocalSession(){
+    try{ localStorage.removeItem("aiAtSmcoe_mp_session"); }catch(e){}
+  }
+
+  /* ---------- SCREENS ---------- */
+  const screens = {};
+  document.querySelectorAll(".screen").forEach(s => screens[s.id] = s);
+  function showScreen(id){
+    Object.values(screens).forEach(s => s.classList.remove("active"));
+    screens[id].classList.add("active");
+    window.scrollTo(0,0);
+  }
+
+  function toast(msg){
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=>t.classList.remove("show"), 1900);
+  }
+
+  /* ---------- SOUND + HAPTICS ---------- */
+  let audioCtx = null;
+  let soundOn = true;
+  try{ soundOn = localStorage.getItem("aiAtSmcoe_mp_sound") !== "off"; }catch(e){}
+  function ensureAudio(){
+    if(!audioCtx){ try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ audioCtx = null; } }
+    if(audioCtx && audioCtx.state === "suspended"){ audioCtx.resume().catch(()=>{}); }
+  }
+  function tone(freq, start, dur, type, peak){
+    if(!soundOn || !audioCtx) return;
+    try{
+      const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+      osc.type = type || "sine"; osc.frequency.value = freq;
+      const t0 = audioCtx.currentTime + start;
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.linearRampToValueAtTime(peak || 0.2, t0+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t0); osc.stop(t0+dur+0.05);
+    }catch(e){}
+  }
+  function playClick(){ tone(880,0,0.05,"square",0.07); }
+  function playThud(cat){
+    if(cat === "permit"){ tone(523.25,0,0.12,"triangle",0.22); tone(659.25,0.08,0.16,"triangle",0.2); }
+    else if(cat === "prohibit"){ tone(170,0,0.24,"sawtooth",0.16); }
+    else { tone(392,0,0.1,"sine",0.18); tone(330,0.09,0.14,"sine",0.16); }
+  }
+  function playFanfare(){ [523.25,659.25,784.0,1046.5].forEach((f,i)=> tone(f, i*0.09, 0.2, "triangle", 0.2)); }
+  function vibrate(p){ try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} }
+  function updateSoundBtn(){ document.getElementById("soundBtn").textContent = soundOn ? "\u{1F50A}" : "\u{1F507}"; }
+  document.getElementById("soundBtn").addEventListener("click", () => {
+    soundOn = !soundOn;
+    try{ localStorage.setItem("aiAtSmcoe_mp_sound", soundOn ? "on" : "off"); }catch(e){}
+    updateSoundBtn();
+    if(soundOn){ ensureAudio(); playClick(); }
+  });
+  updateSoundBtn();
+
+  /* ---------- STAMP + CONFETTI ---------- */
+  function showStamp(cat){
+    const layer = document.getElementById("stampLayer");
+    const meta = CATS[cat];
+    layer.innerHTML = `<div class="stamp-pop" style="color:${meta.dark};border-color:${meta.dark};">${meta.icon} ${meta.stampText}</div>`;
+    const pop = layer.querySelector(".stamp-pop");
+    void pop.offsetWidth; pop.classList.add("show");
+    setTimeout(() => { layer.innerHTML = ""; }, 650);
+  }
+  function celebrate(){
+    const colors = ["#22c55e","#f59e0b","#ef4444","#60a5fa","#a78bfa","#f472b6","#ffd23f"];
+    for(let i=0;i<34;i++){
+      const el = document.createElement("div");
+      el.className = "confetti-piece";
+      el.style.left = (Math.random()*100) + "vw";
+      el.style.background = colors[i % colors.length];
+      el.style.animationDuration = (1.5 + Math.random()*1.3) + "s";
+      el.style.animationDelay = (Math.random()*0.35) + "s";
+      el.style.transform = `rotate(${Math.round(Math.random()*360)}deg)`;
+      el.style.borderRadius = (i % 3 === 0) ? "50%" : "2px";
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 3300);
+    }
+  }
+
+  /* ---------- SWIPE MECHANIC ---------- */
+  function attachSwipe(cardEl, overlayIds, onCommit){
+    // A flat pixel threshold doesn't scale across screen sizes, and on a
+    // real phone a drag that heads toward the very edge can get its tail
+    // end eaten by the OS's own edge-swipe gesture (iOS back-swipe,
+    // Android system nav) before it ever reaches this threshold. Two
+    // changes make the commit far more forgiving: the distance needed is
+    // a percentage of the card's own width (so it scales with screen
+    // size) rather than a fixed number, and a fast flick commits on
+    // velocity alone even if it didn't travel the full distance — the
+    // same "fling vs. drag" treatment Tinder-style cards use.
+    const MIN_THRESH = 64;
+    const THRESH_RATIO = 0.22;
+    const FLICK_VELOCITY = 0.55; // px/ms
+    function threshDistance(){ return Math.max(MIN_THRESH, cardEl.offsetWidth * THRESH_RATIO); }
+    let drag = null;
+    function ov(name){ return document.getElementById(overlayIds[name]); }
+    function updateOverlay(dx, dy){
+      const THRESH = threshDistance();
+      ov("permit").style.opacity = dx > 0 ? Math.min(1, dx/THRESH) : 0;
+      ov("prohibit").style.opacity = dx < 0 ? Math.min(1, -dx/THRESH) : 0;
+      ov("depends").style.opacity = (dy < 0 && Math.abs(dy) > Math.abs(dx)) ? Math.min(1, -dy/THRESH) : 0;
+    }
+    function clearOverlay(){ ["permit","prohibit","depends"].forEach(k => { ov(k).style.opacity = 0; }); }
+    function snapBack(){
+      cardEl.style.transition = "transform .3s cubic-bezier(.34,1.3,.64,1)";
+      cardEl.style.transform = "";
+      clearOverlay();
+    }
+    cardEl.addEventListener("pointerdown", (e) => {
+      if(e.pointerType === "mouse" && e.button !== 0) return;
+      try{ cardEl.setPointerCapture(e.pointerId); }catch(err){}
+      const now = performance.now();
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, lastT: now, vx: 0, vy: 0 };
+      cardEl.style.transition = "none";
+    });
+    function move(e){
+      if(!drag || drag.id !== e.pointerId) return;
+      // Safety net: if the mouse button was actually released somewhere
+      // we never got a pointerup/pointercancel for (easy to trigger when
+      // testing inside an embedded preview pane), e.buttons reads 0 even
+      // though we still think a drag is in progress. Without this check
+      // the card keeps "chasing" the cursor on every later hover.
+      if(e.pointerType === "mouse" && e.buttons === 0){
+        drag = null;
+        snapBack();
+        return;
+      }
+      const now = performance.now();
+      const dt = Math.max(1, now - drag.lastT);
+      drag.vx = (e.clientX - drag.lastX) / dt;
+      drag.vy = (e.clientY - drag.lastY) / dt;
+      drag.lastX = e.clientX; drag.lastY = e.clientY; drag.lastT = now;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      cardEl.style.transform = `translate(${dx}px, ${dy}px) rotate(${dx/14}deg)`;
+      updateOverlay(dx, dy);
+    }
+    function release(e){
+      if(!drag || drag.id !== e.pointerId) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      const vx = drag.vx, vy = drag.vy;
+      drag = null; clearOverlay();
+      const THRESH = threshDistance();
+      const horizDominant = Math.abs(dx) >= Math.abs(dy);
+      const pastHorizThresh = Math.abs(dx) > THRESH;
+      const flickedHoriz = Math.abs(vx) > FLICK_VELOCITY && Math.abs(vx) > Math.abs(vy);
+      const pastVertThresh = dy < -THRESH;
+      const flickedUp = vy < -FLICK_VELOCITY && Math.abs(vy) > Math.abs(vx);
+      let cat = null;
+      if(horizDominant && (pastHorizThresh || flickedHoriz)){
+        const dir = pastHorizThresh ? dx : vx;
+        cat = dir > 0 ? "permit" : "prohibit";
+      } else if(!horizDominant && (pastVertThresh || flickedUp)){
+        cat = "depends";
+      }
+      if(cat){ onCommit(cat); }
+      else { snapBack(); }
+    }
+    cardEl.addEventListener("pointermove", move);
+    cardEl.addEventListener("pointerup", release);
+    cardEl.addEventListener("pointercancel", release);
+    // Backstop in case the element itself never gets the pointerup/cancel
+    // (pointer capture can be unreliable inside embedded/iframe contexts).
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+  }
+
+  /* ---------- HOME / NAV ---------- */
+  function renderHomeGate(){
+    const ok = isSyncConfigured();
+    document.getElementById("setupBanner").style.display = ok ? "none" : "block";
+    document.getElementById("homeActions").style.display = ok ? "flex" : "none";
+  }
+  document.getElementById("homeBtn").addEventListener("click", () => { leaveRoom(false); showScreen("screen-home"); });
+  document.getElementById("hostBtn").addEventListener("click", () => {
+    const list = document.getElementById("hostDeckList");
+    list.innerHTML = "";
+    DECKS.forEach(deck => {
+      const btn = document.createElement("button");
+      btn.className = "tile";
+      btn.style.background = "linear-gradient(135deg,#8b5cf6,#5b21b6)";
+      btn.innerHTML = `<div class="tile-row"><div class="tile-icon">${deck.icon}</div><div><h3>${deck.name}</h3><p>${deck.description} &middot; ${deck.cards.length} cards</p></div></div>`;
+      btn.addEventListener("click", () => { ensureAudio(); playClick(); promptNameThenHost(deck.id); });
+      list.appendChild(btn);
+    });
+    showScreen("screen-host-deck");
+  });
+  document.getElementById("backFromHostDeck").addEventListener("click", () => showScreen("screen-home"));
+  document.getElementById("joinBtn").addEventListener("click", () => {
+    const params = new URLSearchParams(location.search);
+    const roomParam = params.get("room");
+    if(roomParam) document.getElementById("joinCodeInput").value = roomParam.toUpperCase();
+    showScreen("screen-join");
+  });
+  document.getElementById("backFromJoin").addEventListener("click", () => showScreen("screen-home"));
+
+  let pendingHostDeckId = null;
+  function promptNameThenHost(deckId){
+    pendingHostDeckId = deckId;
+    document.getElementById("hostNameInput").value = session.playerName || "";
+    document.getElementById("hostNameModal").classList.add("show");
+  }
+  document.getElementById("hostNameConfirmBtn").addEventListener("click", () => {
+    const name = document.getElementById("hostNameInput").value.trim().slice(0,24);
+    if(!name){ toast("Enter a name first."); return; }
+    session.playerName = name;
+    document.getElementById("hostNameModal").classList.remove("show");
+    if(pendingHostDeckId) createRoom(pendingHostDeckId);
+  });
+  document.getElementById("hostNameCancelBtn").addEventListener("click", () => {
+    document.getElementById("hostNameModal").classList.remove("show");
+    pendingHostDeckId = null;
+  });
+
+  document.getElementById("joinSubmitBtn").addEventListener("click", () => {
+    const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+    const name = document.getElementById("joinNameInput").value.trim().slice(0,24);
+    if(code.length !== 4){ toast("Enter the 4-letter room code."); return; }
+    if(!name){ toast("Enter your name."); return; }
+    session.playerName = name;
+    joinRoom(code, name);
+  });
+
+  /* ---------- HOW TO PLAY ---------- */
+  document.getElementById("practiceLink").addEventListener("click", () => showScreen("screen-practice"));
+  function practiceCommit(cat){
+    ensureAudio(); playClick();
+    const card = document.getElementById("practiceSwipeCard");
+    card.style.transition = "transform .3s cubic-bezier(.34,1.3,.64,1)";
+    card.style.transform = "";
+    if(cat === "depends") toast("🤔 In a real room, this opens a reflection box.");
+    else toast(`${CATS[cat].icon} Got it — in a real room this submits your vote.`);
+  }
+  document.querySelectorAll("[data-demo]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      btn.classList.remove("bounce"); void btn.offsetWidth; btn.classList.add("bounce");
+      practiceCommit(btn.getAttribute("data-demo"));
+    });
+  });
+  attachSwipe(document.getElementById("practiceSwipeCard"), { permit:"pStampPermit", prohibit:"pStampProhibit", depends:"pStampDepends" }, practiceCommit);
+  document.getElementById("practiceDoneBtn").addEventListener("click", () => showScreen("screen-home"));
+
+  /* ---------- ROOM CREATE / JOIN ---------- */
+  function genRoomCode(){
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for(let i=0;i<4;i++) code += chars[Math.floor(Math.random()*chars.length)];
+    return code;
+  }
+
+  async function createRoom(deckId){
+    if(!isSyncConfigured()){ toast("The sync endpoint isn't set up yet."); return; }
+    const code = genRoomCode();
+    try{
+      const result = await callApi("createRoom", { code: code, deckId: deckId, hostId: session.playerId, playerName: session.playerName || "Host" });
+      if(result.error){ toast("Backend error: " + result.error); return; }
+    }catch(e){ toast("Couldn't reach the backend — check SYNC_ENDPOINT."); return; }
+    session.roomCode = code; session.isHost = true; session.deckId = deckId;
+    session.phase = "lobby"; session.cardIndex = 0; session.myAnswers = {};
+    persistLocalSession();
+    document.getElementById("liveDot").style.display = "inline-block";
+    showScreen("screen-lobby");
+    startPolling();
+  }
+
+  async function joinRoom(code, name){
+    if(!isSyncConfigured()){ toast("The sync endpoint isn't set up yet."); return; }
+    let result;
+    try{
+      result = await callApi("joinRoom", { code: code, playerId: session.playerId, playerName: name });
+    }catch(e){ toast("Couldn't reach the backend — check SYNC_ENDPOINT."); return; }
+    if(result.error){ toast("Room not found — check the code."); return; }
+    session.roomCode = code; session.deckId = result.deckId; session.hostId = result.hostId;
+    session.isHost = (result.hostId === session.playerId);
+    session.myAnswers = {};
+    persistLocalSession();
+    document.getElementById("liveDot").style.display = "inline-block";
+    showScreen("screen-lobby");
+    startPolling();
+  }
+
+  // ---------- PUSHER (push nudge on top of the poll-based fallback) ----------
+  let pusherClient = null;
+  let pusherChannel = null;
+  function getPusherClient(){
+    if(!pusherClient){
+      try{ pusherClient = new Pusher(PUSHER_KEY, { cluster: PUSHER_CLUSTER }); }
+      catch(e){ pusherClient = null; }
+    }
+    return pusherClient;
+  }
+  function subscribeRoomChannel(code){
+    unsubscribeRoomChannel();
+    const client = getPusherClient();
+    if(!client) return; // Pusher SDK failed to load — polling fallback still covers us
+    try{
+      pusherChannel = client.subscribe("game-" + code);
+      // The event carries no real data on purpose — it's just a "go check
+      // now" nudge. getState (via pollOnce) stays the single source of
+      // truth, so there's only one place that has to get the rendering
+      // right, not two copies of game logic that can disagree.
+      pusherChannel.bind("sync", () => { pollOnce(); });
+    }catch(e){}
+  }
+  function unsubscribeRoomChannel(){
+    if(pusherChannel){
+      try{
+        pusherChannel.unbind_all();
+        getPusherClient().unsubscribe(pusherChannel.name);
+      }catch(e){}
+      pusherChannel = null;
+    }
+  }
+
+  function stopPolling(){
+    if(pollTimer){ clearInterval(pollTimer); pollTimer = null; }
+    unsubscribeRoomChannel();
+  }
+
+  function startPolling(){
+    stopPolling();
+    subscribeRoomChannel(session.roomCode);
+    pollOnce();
+    pollTimer = setInterval(pollOnce, POLL_MS);
+  }
+
+  async function pollOnce(){
+    if(!session.roomCode) return;
+    let state;
+    try{
+      state = await callApi("getState", { code: session.roomCode });
+      consecutiveFailures = 0;
+      document.getElementById("connWarn").style.display = "none";
+    }catch(e){
+      consecutiveFailures++;
+      if(consecutiveFailures >= 2) document.getElementById("connWarn").style.display = "block";
+      return;
+    }
+    if(state.error){
+      toast("Room closed.");
+      leaveRoom(true);
+      return;
+    }
+    session.deckId = state.room.deckId;
+    session.hostId = state.room.hostId;
+    session.isHost = (state.room.hostId === session.playerId);
+    session.players = {};
+    (state.players || []).forEach(p => { session.players[p.playerId] = { name: p.name }; });
+    session.roundAnswers = {};
+    (state.roundAnswers || []).forEach(a => {
+      session.roundAnswers[a.playerId] = a;
+      if(a.playerId === session.playerId){
+        session.myAnswers[state.room.cardIndex] = { choice: a.choice, reflection: { toPermit: a.toPermit, toProhibit: a.toProhibit } };
+      }
+    });
+
+    renderLobbyPlayers();
+
+    const newPhase = state.room.phase;
+    const newIndex = Number(state.room.cardIndex);
+    const key = newPhase + ":" + newIndex;
+
+    // We just told the server a phase change ourselves (applyPhaseLocally)
+    // and are ahead of what this poll is reporting. Sheets-as-a-backend
+    // doesn't always make a write visible to the very next read, so a
+    // straggler poll fired right after our own update can report OLD data
+    // for a second. Without this guard that stale response would overwrite
+    // our already-correct local state and flip the screen straight back —
+    // the "flickers between the main page and the card" bug. Ignore it;
+    // either the next poll confirms the real state, or the guard expires.
+    if(Date.now() < optimisticUntil && key !== optimisticKey){
+      updateAnswerProgress();
+      maybeAutoReveal();
+      return;
+    }
+    if(key === optimisticKey) optimisticUntil = 0;
+
+    const transitioned = key !== lastSeenKey;
+    session.phase = newPhase; session.cardIndex = newIndex;
+
+    updateAnswerProgress();
+
+    if(transitioned){
+      lastSeenKey = key;
+      try{
+        if(newPhase === "lobby"){
+          showScreen("screen-lobby");
+        } else if(newPhase === "playing"){
+          renderGameCard();
+          showScreen("screen-game");
+        } else if(newPhase === "revealed"){
+          renderReveal();
+          showScreen("screen-reveal");
+        } else if(newPhase === "finished"){
+          renderFinalSummary();
+          showScreen("screen-summary");
+        }
+      }catch(err){
+        // Never leave the screen silently blank — if rendering the new
+        // phase throws, say so instead of freezing on an empty screen.
+        toast("Something glitched updating the screen — tap to refresh.");
+      }
+    } else {
+      // same phase/card as last poll — just refresh the live bits
+      try{
+        if(newPhase === "playing"){ updateChoiceSelection(); }
+        if(newPhase === "revealed"){ renderReveal(); }
+      }catch(err){}
+    }
+
+    maybeAutoReveal();
+  }
+
+  function renderLobbyPlayers(){
+    document.getElementById("lobbyDeckName").textContent = deckById(session.deckId) ? deckById(session.deckId).name : "Lobby";
+    document.getElementById("lobbyCode").textContent = session.roomCode || "----";
+    const wrap = document.getElementById("lobbyPlayers");
+    wrap.innerHTML = "";
+    Object.keys(session.players).forEach(pid => {
+      const p = session.players[pid];
+      const chip = document.createElement("div");
+      chip.className = "player-chip" + (pid === session.hostId ? " host-chip" : "");
+      const initial = (p.name || "?").trim().charAt(0).toUpperCase();
+      chip.innerHTML = `<span class="avatar">${initial}</span>${p.name}${pid === session.hostId ? " ★" : ""}`;
+      wrap.appendChild(chip);
+    });
+    document.getElementById("startGameBtn").style.display = session.isHost ? "block" : "none";
+    document.getElementById("guestWaitingText").style.display = session.isHost ? "none" : "block";
+  }
+  document.getElementById("copyLinkBtn").addEventListener("click", async () => {
+    const link = `${location.origin}${location.pathname}?room=${session.roomCode}`;
+    try{ await navigator.clipboard.writeText(link); toast("Invite link copied!"); }
+    catch(e){ toast(link); }
+  });
+  document.getElementById("startGameBtn").addEventListener("click", async () => {
+    if(hostActionInFlight) return;
+    setHostActionBusy(true);
+    try{
+      const result = await callApiHostAction("hostUpdateRoom", { code: session.roomCode, hostId: session.playerId, phase: "playing", cardIndex: 0 });
+      if(result.error){ handleHostActionError(result.error); setHostActionBusy(false); return; }
+      session.roundAnswers = {};
+      applyPhaseLocally("playing", 0);
+      pollOnce();
+    }catch(e){ toast("Couldn't start the game — try again."); }
+    setHostActionBusy(false);
+  });
+  document.getElementById("leaveFromLobbyBtn").addEventListener("click", () => leaveRoom(true));
+  document.getElementById("leaveFromSummaryBtn").addEventListener("click", () => leaveRoom(true));
+
+  function leaveRoom(goHome){
+    stopPolling();
+    document.getElementById("liveDot").style.display = "none";
+    document.getElementById("connWarn").style.display = "none";
+    clearLocalSession();
+    session.roomCode = null; session.isHost = false; session.phase = null;
+    session.players = {}; session.roundAnswers = {}; session.myAnswers = {};
+    lastSeenKey = ""; optimisticKey = ""; optimisticUntil = 0;
+    if(goHome){ showScreen("screen-home"); }
+  }
+
+  /* ---------- GAME ---------- */
+  function updateChoiceSelection(){
+    document.querySelectorAll("#screen-game [data-choice]").forEach(b => b.classList.remove("selected"));
+    const mine = session.roundAnswers[session.playerId];
+    if(mine){
+      const el = document.querySelector(`#screen-game [data-choice="${mine.choice}"]`);
+      if(el) el.classList.add("selected");
+    }
+  }
+
+  function renderProgressDots(){
+    const deck = deckById(session.deckId);
+    const wrap = document.getElementById("progressDots");
+    wrap.innerHTML = "";
+    deck.cards.forEach((c, i) => {
+      const d = document.createElement("div");
+      d.className = "pdot";
+      const p = session.myAnswers[i];
+      if(p) d.style.background = CATS[p.choice].dark;
+      if(i === session.cardIndex) d.classList.add("current");
+      wrap.appendChild(d);
+    });
+    const current = wrap.querySelector(".current");
+    if(current) current.scrollIntoView({ inline: "center", block: "nearest" });
+  }
+
+  function updateAnswerProgress(){
+    if(session.phase !== "playing") return;
+    const total = Object.keys(session.players).length;
+    const answered = Object.keys(session.roundAnswers).length;
+    const box = document.getElementById("answerProgress");
+    box.style.display = total > 0 ? "flex" : "none";
+    document.getElementById("answerProgressText").textContent = `${answered} / ${total} answered`;
+    document.getElementById("answerProgressFill").style.width = total ? Math.round((answered/total)*100) + "%" : "0%";
+    document.getElementById("hostRevealNowBtn").style.display = (session.isHost && answered > 0) ? "inline-block" : "none";
+  }
+
+  // Applies a phase/card change we JUST told the server about, without
+  // waiting for a separate getState round-trip to confirm what we already
+  // know. This is what was turning every host action (reveal, next card,
+  // start) into TWO serial network calls before anything changed on screen.
+  function applyPhaseLocally(phase, cardIndex){
+    session.phase = phase;
+    if(typeof cardIndex === "number") session.cardIndex = cardIndex;
+    lastSeenKey = phase + ":" + session.cardIndex;
+    optimisticKey = lastSeenKey;
+    optimisticUntil = Date.now() + 3000; // ignore trailing stale polls for a few seconds
+    if(phase === "lobby"){ showScreen("screen-lobby"); }
+    else if(phase === "playing"){ renderGameCard(); showScreen("screen-game"); }
+    else if(phase === "revealed"){ renderReveal(); showScreen("screen-reveal"); }
+    else if(phase === "finished"){ renderFinalSummary(); showScreen("screen-summary"); }
+  }
+
+  // Shared across EVERY host action (auto-reveal, the manual "Reveal now"
+  // button, "Next card", "Start game"). Without a shared guard, a host
+  // tapping "Reveal now" right as auto-reveal was already firing sent two
+  // overlapping hostUpdateRoom writes for the same room at once — wasteful
+  // at best, and a plausible source of the odd race-y "not_found" errors
+  // some of those overlapping calls surfaced. Disabling the buttons while
+  // one is in flight also gives the host a visible "this is working on it"
+  // cue instead of a dead-looking button.
+  let hostActionInFlight = false;
+  const HOST_BTN_LABELS = { hostRevealNowBtn: "Reveal now", hostNextBtn: "Next card &rarr;", startGameBtn: "Start game" };
+  function setHostActionBusy(busy){
+    hostActionInFlight = busy;
+    Object.keys(HOST_BTN_LABELS).forEach(id => {
+      const b = document.getElementById(id);
+      if(!b) return;
+      b.disabled = busy;
+      b.innerHTML = busy ? "Working&hellip;" : HOST_BTN_LABELS[id];
+    });
+  }
+  function handleHostActionError(err){
+    // "not_found" / "not_host" mean the server doesn't see the room the
+    // way we think it does — retrying the same action just repeats the
+    // same failure. Re-checking state instead gives getState's existing
+    // "room closed" handling a chance to boot the player out cleanly with
+    // an explanation, rather than leaving them stuck on a dead screen with
+    // nothing but a cryptic one-line toast.
+    if(err === "not_found" || err === "not_host"){
+      toast("Lost sync with the room — rechecking…");
+      pollOnce();
+    } else {
+      toast("Couldn't reveal: " + err);
+    }
+  }
+
+  async function maybeAutoReveal(){
+    if(!session.isHost || session.phase !== "playing" || hostActionInFlight) return;
+    const total = Object.keys(session.players).length;
+    const answered = Object.keys(session.roundAnswers).length;
+    if(total > 0 && answered >= total){
+      setHostActionBusy(true);
+      try{
+        const result = await callApiHostAction("hostUpdateRoom", { code: session.roomCode, hostId: session.playerId, phase: "revealed" });
+        if(result.error) handleHostActionError(result.error);
+        else { applyPhaseLocally("revealed"); pollOnce(); }
+      }catch(e){ toast("Couldn't reveal — check connection."); }
+      setHostActionBusy(false);
+    }
+  }
+  document.getElementById("hostRevealNowBtn").addEventListener("click", async () => {
+    if(hostActionInFlight) return;
+    setHostActionBusy(true);
+    try{
+      const result = await callApiHostAction("hostUpdateRoom", { code: session.roomCode, hostId: session.playerId, phase: "revealed" });
+      if(result.error){ handleHostActionError(result.error); setHostActionBusy(false); return; }
+      applyPhaseLocally("revealed");
+      pollOnce();
+    }catch(e){ toast("Couldn't reveal — try again."); }
+    setHostActionBusy(false);
+  });
+
+  function flyCardOff(cat, cb){
+    const el = document.getElementById("swipeCard");
+    el.style.transition = "transform .32s cubic-bezier(.4,0,1,1), opacity .32s ease-in";
+    if(cat === "permit") el.style.transform = "translate(640px,-50px) rotate(26deg)";
+    else if(cat === "prohibit") el.style.transform = "translate(-640px,-50px) rotate(-26deg)";
+    else el.style.transform = "translate(10px,-680px) rotate(-8deg)";
+    el.style.opacity = "0";
+    setTimeout(() => { el.style.transition = "none"; el.style.transform = ""; el.style.opacity = "1"; if(cb) cb(); }, 320);
+  }
+
+  async function submitAnswer(cat, reflection){
+    const idx = session.cardIndex;
+    session.myAnswers[idx] = { choice: cat, reflection: reflection || null };
+    renderProgressDots();
+    try{
+      const result = await callApi("submitAnswer", {
+        code: session.roomCode, cardIndex: idx, playerId: session.playerId, playerName: session.playerName,
+        choice: cat, toPermit: (reflection && reflection.toPermit) || "", toProhibit: (reflection && reflection.toProhibit) || ""
+      });
+      if(result.error){
+        toast("Your answer didn't save: " + result.error);
+        document.getElementById("gameWaitingText").innerHTML = "⚠️ Didn't save &mdash; check your connection and tap an answer again.";
+      } else {
+        document.getElementById("gameWaitingText").innerHTML = "Answer locked in &mdash; waiting on the rest of the room<span class=\"dotflash\">&hellip;</span>";
+        // We already know our own answer saved — update the local tally
+        // immediately instead of waiting on a whole extra poll round-trip
+        // just to be told something we were just told a moment ago.
+        session.roundAnswers[session.playerId] = {
+          playerId: session.playerId, playerName: session.playerName,
+          choice: cat, toPermit: (reflection && reflection.toPermit) || "", toProhibit: (reflection && reflection.toProhibit) || ""
+        };
+        updateAnswerProgress();
+        if(session.isHost){
+          // A brief settle delay before the reveal write, right after the
+          // submitAnswer write that just happened on the same room — firing
+          // the two back-to-back seems to be what was making the Sheets
+          // backend occasionally report the room "not_found" for a moment.
+          setTimeout(maybeAutoReveal, 350);
+        }
+        pollOnce(); // background refresh, to pick up any other players' answers
+      }
+    }catch(e){
+      toast("Couldn't reach the backend — your answer wasn't saved.");
+      document.getElementById("gameWaitingText").innerHTML = "⚠️ Didn't save &mdash; check your connection and tap an answer again.";
+    }
+  }
+
+  function commitChoice(cat){
+    ensureAudio(); playThud(cat); vibrate(cat === "prohibit" ? [10,30,10] : 15);
+    showStamp(cat);
+    if(cat === "depends"){
+      const el = document.getElementById("swipeCard");
+      el.style.transition = "transform .3s cubic-bezier(.34,1.3,.64,1)";
+      el.style.transform = "";
+      showInlineReflect();
+    } else {
+      submitAnswer(cat, null);
+      flyCardOff(cat, () => {
+        hideInlineReflect();
+        document.getElementById("gameWaitingText").style.display = "block";
+        updateChoiceSelection();
+      });
+    }
+  }
+  document.querySelectorAll("#screen-game [data-choice]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      btn.classList.remove("bounce"); void btn.offsetWidth; btn.classList.add("bounce");
+      commitChoice(btn.getAttribute("data-choice"));
+    });
+  });
+  attachSwipe(document.getElementById("swipeCard"), { permit:"stampPermitPreview", prohibit:"stampProhibitPreview", depends:"stampDependsPreview" }, commitChoice);
+
+  function showInlineReflect(){
+    const panel = document.getElementById("inlineReflect");
+    document.getElementById("inlineToPermit").value = "";
+    document.getElementById("inlineToProhibit").value = "";
+    panel.style.display = "block";
+    panel.classList.remove("pop"); void panel.offsetWidth; panel.classList.add("pop");
+    panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+  function hideInlineReflect(){ document.getElementById("inlineReflect").style.display = "none"; }
+  document.getElementById("inlineSubmitBtn").addEventListener("click", () => {
+    const reflection = {
+      toPermit: document.getElementById("inlineToPermit").value.trim(),
+      toProhibit: document.getElementById("inlineToProhibit").value.trim()
+    };
+    submitAnswer("depends", reflection);
+    flyCardOff("depends", () => {
+      hideInlineReflect();
+      document.getElementById("gameWaitingText").style.display = "block";
+      updateChoiceSelection();
+    });
+  });
+
+  function renderGameCard(){
+    const deck = deckById(session.deckId);
+    const idx = session.cardIndex;
+    document.getElementById("cardText").textContent = deck.cards[idx];
+    document.getElementById("deckNameLabel").textContent = deck.name;
+    document.getElementById("cardCounter").textContent = `${idx+1} / ${deck.cards.length}`;
+    renderProgressDots();
+    const el = document.getElementById("swipeCard");
+    el.style.transition = "none"; el.style.transform = ""; el.style.opacity = "1";
+    el.classList.remove("enter"); void el.offsetWidth; el.classList.add("enter");
+    hideInlineReflect();
+    const already = session.roundAnswers[session.playerId];
+    const waitEl = document.getElementById("gameWaitingText");
+    waitEl.style.display = already ? "block" : "none";
+    if(already){
+      // Reaching this via a synced answer means it really did save server-side,
+      // so always show the success message here (an error message from a
+      // previous card's failed attempt shouldn't linger onto a new one).
+      waitEl.innerHTML = "Answer locked in &mdash; waiting on the rest of the room<span class=\"dotflash\">&hellip;</span>";
+    }
+    updateAnswerProgress();
+    updateChoiceSelection();
+  }
+
+  /* ---------- MY PICKS ---------- */
+  document.getElementById("myPicksBtn").addEventListener("click", () => {
+    const deck = deckById(session.deckId);
+    const cols = document.getElementById("myPicksCols");
+    cols.innerHTML = "";
+    CAT_ORDER.forEach(k => {
+      const col = document.createElement("div");
+      col.className = "tray";
+      col.style.borderTopColor = CATS[k].dark;
+      const indices = Object.keys(session.myAnswers).map(Number).filter(i => session.myAnswers[i].choice === k).sort((a,b)=>a-b);
+      col.innerHTML = `<h3>${CATS[k].icon} ${CATS[k].label}<span class="tray-badge">${indices.length}</span></h3>`;
+      if(indices.length === 0){
+        col.innerHTML += `<div class="empty-chip">Nothing here yet.</div>`;
+      } else {
+        indices.forEach(i => {
+          const chip = document.createElement("div");
+          chip.className = "resp-chip";
+          chip.textContent = deck.cards[i];
+          col.appendChild(chip);
+        });
+      }
+      cols.appendChild(col);
+    });
+    showScreen("screen-mypicks");
+  });
+  document.getElementById("backFromMyPicks").addEventListener("click", () => showScreen("screen-game"));
+
+  /* ---------- REVEAL ---------- */
+  function renderReveal(){
+    const deck = deckById(session.deckId);
+    const idx = session.cardIndex;
+    document.getElementById("revealCardText").textContent = deck.cards[idx];
+    const cols = document.getElementById("revealCols");
+    cols.innerHTML = "";
+    CAT_ORDER.forEach(k => {
+      const col = document.createElement("div");
+      col.className = "tray";
+      col.style.borderTopColor = CATS[k].dark;
+      const respondents = Object.values(session.roundAnswers).filter(a => a.choice === k);
+      col.innerHTML = `<h3>${CATS[k].icon} ${CATS[k].label}<span class="tray-badge">${respondents.length}</span></h3>`;
+      if(respondents.length === 0){
+        col.innerHTML += `<div class="empty-chip">Nobody landed here.</div>`;
+      } else {
+        respondents.forEach(a => {
+          const chip = document.createElement("div");
+          chip.className = "resp-chip";
+          let html = `<span class="name">${a.playerName}</span>`;
+          if(a.toPermit || a.toProhibit){
+            if(a.toPermit) html += `<span class="note">→ toward permit: ${a.toPermit}</span>`;
+            if(a.toProhibit) html += `<span class="note">→ toward prohibit: ${a.toProhibit}</span>`;
+          }
+          chip.innerHTML = html;
+          col.appendChild(chip);
+        });
+      }
+      cols.appendChild(col);
+    });
+    document.getElementById("hostNextBtn").style.display = session.isHost ? "block" : "none";
+    document.getElementById("guestRevealWaitText").style.display = session.isHost ? "none" : "block";
+    const total = Object.keys(session.players).length;
+    const answered = Object.keys(session.roundAnswers).length;
+    const fanfareKey = "revealed:" + session.cardIndex;
+    if(answered >= total && lastFanfareKey !== fanfareKey){
+      lastFanfareKey = fanfareKey;
+      playFanfare(); vibrate(20);
+    }
+  }
+  document.getElementById("hostNextBtn").addEventListener("click", async () => {
+    if(hostActionInFlight) return;
+    setHostActionBusy(true);
+    const deck = deckById(session.deckId);
+    const next = session.cardIndex + 1;
+    try{
+      const finishing = next >= deck.cards.length;
+      const result = finishing
+        ? await callApiHostAction("hostUpdateRoom", { code: session.roomCode, hostId: session.playerId, phase: "finished" })
+        : await callApiHostAction("hostUpdateRoom", { code: session.roomCode, hostId: session.playerId, phase: "playing", cardIndex: next });
+      if(result.error){ handleHostActionError(result.error); setHostActionBusy(false); return; }
+      session.roundAnswers = {};
+      if(finishing){ applyPhaseLocally("finished"); }
+      else{ applyPhaseLocally("playing", next); }
+      pollOnce();
+    }catch(e){ toast("Couldn't advance — try again."); }
+    setHostActionBusy(false);
+  });
+
+  /* ---------- FINAL SUMMARY ---------- */
+  async function renderFinalSummary(){
+    celebrate();
+    const deck = deckById(session.deckId);
+    let allAnswers = [];
+    try{
+      const res = await callApi("getFullAnswers", { code: session.roomCode });
+      allAnswers = res.answers || [];
+    }catch(e){}
+
+    const byCard = {};
+    allAnswers.forEach(a => {
+      if(!byCard[a.cardIndex]) byCard[a.cardIndex] = { permit: [], depends: [], prohibit: [] };
+      if(byCard[a.cardIndex][a.choice]) byCard[a.cardIndex][a.choice].push(a);
+    });
+
+    const cardStats = deck.cards.map((text, i) => {
+      const b = byCard[i] || { permit: [], depends: [], prohibit: [] };
+      const distinctCats = CAT_ORDER.filter(k => b[k].length > 0).length;
+      const total = b.permit.length + b.depends.length + b.prohibit.length;
+      return { i, text, b, distinctCats, total };
+    }).filter(c => c.total > 0);
+
+    const consensus = cardStats.filter(c => c.distinctCats === 1).sort((a,b)=>b.total-a.total).slice(0,3);
+    const split = cardStats.filter(c => c.distinctCats >= 2).sort((a,b)=>b.distinctCats-a.distinctCats || b.total-a.total).slice(0,3);
+
+    function renderMiniList(container, list, emptyMsg){
+      container.innerHTML = "";
+      if(list.length === 0){
+        container.innerHTML = `<div class="highlight-card"><p>${emptyMsg}</p></div>`;
+        return;
+      }
+      list.forEach(c => {
+        const el = document.createElement("div");
+        el.className = "highlight-card";
+        const tally = CAT_ORDER.map(k => c.b[k].length ? `${CATS[k].icon} ${c.b[k].length}` : null).filter(Boolean).join("  ");
+        el.innerHTML = `<h4>Card ${c.i+1}</h4><p>${c.text}</p><p style="margin-top:6px;">${tally}</p>`;
+        container.appendChild(el);
+      });
+    }
+    renderMiniList(document.getElementById("consensusCols"), consensus, "Nobody fully agreed on anything — lively room!");
+    renderMiniList(document.getElementById("splitCols"), split, "No real three-way splits this time.");
+
+    const fullCols = document.getElementById("summaryCols");
+    fullCols.innerHTML = "";
+    cardStats.forEach(c => {
+      const wrap = document.createElement("div");
+      wrap.className = "tray";
+      wrap.style.borderTopColor = "#7c3aed";
+      let rows = CAT_ORDER.map(k => c.b[k].length ? `${CATS[k].icon} ${c.b[k].map(a=>a.playerName).join(", ")}` : null).filter(Boolean).join("<br>");
+      wrap.innerHTML = `<h3>Card ${c.i+1}<span class="tray-badge">${c.total}</span></h3><div class="resp-chip" style="cursor:default;"><span class="name">${c.text}</span><span class="note">${rows}</span></div>`;
+      fullCols.appendChild(wrap);
+    });
+
+    window.__lastCardStats = cardStats;
+  }
+
+  document.getElementById("shareBtn").addEventListener("click", async () => {
+    const deck = deckById(session.deckId);
+    const stats = window.__lastCardStats || [];
+    let text = `AI @ SMCOE Live — ${deck.name} (room ${session.roomCode})\n\n`;
+    stats.forEach(c => {
+      text += `Card ${c.i+1}: ${c.text}\n`;
+      CAT_ORDER.forEach(k => {
+        if(c.b[k].length) text += `  ${CATS[k].icon} ${CATS[k].label}: ${c.b[k].map(a=>a.playerName).join(", ")}\n`;
+      });
+      text += "\n";
+    });
+    try{ await navigator.clipboard.writeText(text); toast("Copied to clipboard!"); }
+    catch(e){ toast("Couldn't copy automatically."); }
+  });
+
+  /* ---------- REJOIN ---------- */
+  document.getElementById("rejoinYesBtn").addEventListener("click", () => {
+    document.getElementById("rejoinModal").classList.remove("show");
+    if(pendingRejoin){
+      session.playerName = pendingRejoin.playerName;
+      joinRoom(pendingRejoin.roomCode, pendingRejoin.playerName);
+    }
+  });
+  document.getElementById("rejoinNoBtn").addEventListener("click", () => {
+    document.getElementById("rejoinModal").classList.remove("show");
+    clearLocalSession();
+    showScreen("screen-home");
+  });
+
+  /* ---------- INIT ---------- */
+  renderHomeGate();
+  let saved = null;
+  try{ saved = JSON.parse(localStorage.getItem("aiAtSmcoe_mp_session") || "null"); }catch(e){}
+  if(saved && saved.roomCode && isSyncConfigured()){
+    pendingRejoin = saved;
+    document.getElementById("rejoinText").textContent = `Rejoin room ${saved.roomCode} as ${saved.playerName}?`;
+    document.getElementById("rejoinModal").classList.add("show");
+  } else {
+    const params = new URLSearchParams(location.search);
+    const roomParam = params.get("room");
+    if(roomParam && isSyncConfigured()){
+      document.getElementById("joinCodeInput").value = roomParam.toUpperCase();
+      showScreen("screen-join");
+    } else {
+      showScreen("screen-home");
+    }
+  }
+})();
+</script>
+</body>
+</html>
