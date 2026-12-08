@@ -338,6 +338,7 @@
       <button class="ghost-btn" id="myPicksBtn">My picks so far</button>
       <button class="ghost-btn" id="hostRevealNowBtn" style="display:none;">Reveal now</button>
     </div>
+    <button class="ghost-btn" id="endGameBtnGame" style="display:none;width:100%;margin-top:10px;">End game now</button>
   </section>
 
   <!-- MY PICKS (read-only personal recap, mid-game) -->
@@ -356,14 +357,15 @@
     </div>
     <div id="revealCols"></div>
     <button class="primary-btn" id="hostNextBtn" style="display:none;">Next card &rarr;</button>
+    <button class="ghost-btn" id="endGameBtnReveal" style="display:none;width:100%;margin-top:10px;">End game now</button>
     <p class="waiting-pulse" id="guestRevealWaitText" style="display:none;">Waiting for the host to continue<span class="dotflash">&hellip;</span></p>
   </section>
 
   <!-- FINAL SUMMARY -->
   <section class="screen" id="screen-summary">
     <div style="text-align:center;margin:4px 0 10px;"><div style="font-size:46px;">&#127942;</div></div>
-    <h1 style="text-align:center;">Deck complete!</h1>
-    <p class="lead">Here's how the whole room landed, card by card.</p>
+    <h1 style="text-align:center;" id="summaryTitle">Deck complete!</h1>
+    <p class="lead" id="summaryLead">Here's how the whole room landed, card by card.</p>
 
     <h2>Easiest calls</h2>
     <div id="consensusCols"></div>
@@ -403,6 +405,15 @@
     </div>
     <button class="primary-btn" id="hostNameConfirmBtn" style="margin-bottom:10px;">Create room</button>
     <button class="ghost-btn" id="hostNameCancelBtn" style="width:100%;">Cancel</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="endGameModal">
+  <div class="modal">
+    <h3>End the game now?</h3>
+    <p>This skips whatever cards are left and takes everyone straight to the summary &mdash; it can't be undone.</p>
+    <button class="primary-btn" id="endGameConfirmBtn" style="margin-bottom:10px;">End game &amp; show summary</button>
+    <button class="ghost-btn" id="endGameCancelBtn" style="width:100%;">Keep playing</button>
   </div>
 </div>
 
@@ -1112,6 +1123,7 @@
     document.getElementById("answerProgressText").textContent = `${answered} / ${total} answered`;
     document.getElementById("answerProgressFill").style.width = total ? Math.round((answered/total)*100) + "%" : "0%";
     document.getElementById("hostRevealNowBtn").style.display = (session.isHost && answered > 0) ? "inline-block" : "none";
+    document.getElementById("endGameBtnGame").style.display = session.isHost ? "block" : "none";
   }
 
   // Applies a phase/card change we JUST told the server about, without
@@ -1367,6 +1379,7 @@
     });
     document.getElementById("hostNextBtn").style.display = session.isHost ? "block" : "none";
     document.getElementById("guestRevealWaitText").style.display = session.isHost ? "none" : "block";
+    document.getElementById("endGameBtnReveal").style.display = session.isHost ? "block" : "none";
     const total = Object.keys(session.players).length;
     const answered = Object.keys(session.roundAnswers).length;
     const fanfareKey = "revealed:" + session.cardIndex;
@@ -1394,10 +1407,43 @@
     setHostActionBusy(false);
   });
 
+  /* ---------- END GAME EARLY ---------- */
+  document.getElementById("endGameBtnGame").addEventListener("click", () => {
+    document.getElementById("endGameModal").classList.add("show");
+  });
+  document.getElementById("endGameBtnReveal").addEventListener("click", () => {
+    document.getElementById("endGameModal").classList.add("show");
+  });
+  document.getElementById("endGameCancelBtn").addEventListener("click", () => {
+    document.getElementById("endGameModal").classList.remove("show");
+  });
+  document.getElementById("endGameConfirmBtn").addEventListener("click", async () => {
+    document.getElementById("endGameModal").classList.remove("show");
+    if(hostActionInFlight) return;
+    setHostActionBusy(true);
+    try{
+      const result = await callApiHostAction("hostUpdateRoom", { code: session.roomCode, hostId: session.playerId, phase: "finished" });
+      if(result.error){ handleHostActionError(result.error); setHostActionBusy(false); return; }
+      session.roundAnswers = {};
+      applyPhaseLocally("finished");
+      pollOnce();
+    }catch(e){ toast("Couldn't end the game — try again."); }
+    setHostActionBusy(false);
+  });
+
   /* ---------- FINAL SUMMARY ---------- */
   async function renderFinalSummary(){
     celebrate();
     const deck = deckById(session.deckId);
+    // No separate "ended early" flag needed — the room's cardIndex at the
+    // moment it flipped to "finished" already tells the whole story: if it
+    // isn't the deck's last card, cards were skipped. This is accurate for
+    // every client (host or guest), not just whoever clicked the button.
+    const endedEarly = session.cardIndex < deck.cards.length - 1;
+    document.getElementById("summaryTitle").textContent = endedEarly ? "Game ended early!" : "Deck complete!";
+    document.getElementById("summaryLead").textContent = endedEarly
+      ? `The host wrapped it up after card ${session.cardIndex + 1} of ${deck.cards.length}. Here's how the room landed on what you got through.`
+      : "Here's how the whole room landed, card by card.";
     let allAnswers = [];
     try{
       const res = await callApi("getFullAnswers", { code: session.roomCode });
