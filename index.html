@@ -338,7 +338,8 @@
       <button class="ghost-btn" id="myPicksBtn">My picks so far</button>
       <button class="ghost-btn" id="hostRevealNowBtn" style="display:none;">Reveal now</button>
     </div>
-    <button class="ghost-btn" id="endGameBtnGame" style="display:none;width:100%;margin-top:10px;">End game now</button>
+    <button class="ghost-btn" id="hostSkipBtn" style="display:none;width:100%;margin-top:10px;">Skip this card &rarr;</button>
+    <button class="ghost-btn" id="endGameBtnGame" style="display:none;width:100%;margin-top:8px;">End game now</button>
   </section>
 
   <!-- MY PICKS (read-only personal recap, mid-game) -->
@@ -1196,6 +1197,11 @@
     document.getElementById("answerProgressText").textContent = `${answered} / ${total} answered`;
     document.getElementById("answerProgressFill").style.width = total ? Math.round((answered/total)*100) + "%" : "0%";
     document.getElementById("hostRevealNowBtn").style.display = (session.isHost && answered > 0) ? "inline-block" : "none";
+    // Unlike "Reveal now" (which needs at least one answer to have
+    // anything to show), "Skip this card" has to work even when NOBODY
+    // has answered yet — that's exactly the case where someone's stuck or
+    // dropped off and the host needs an escape hatch regardless.
+    document.getElementById("hostSkipBtn").style.display = session.isHost ? "block" : "none";
     document.getElementById("endGameBtnGame").style.display = session.isHost ? "block" : "none";
   }
 
@@ -1224,7 +1230,7 @@
   // one is in flight also gives the host a visible "this is working on it"
   // cue instead of a dead-looking button.
   let hostActionInFlight = false;
-  const HOST_BTN_LABELS = { hostRevealNowBtn: "Reveal now", hostNextBtn: "Next card &rarr;", startGameBtn: "Start game" };
+  const HOST_BTN_LABELS = { hostRevealNowBtn: "Reveal now", hostNextBtn: "Next card &rarr;", startGameBtn: "Start game", hostSkipBtn: "Skip this card &rarr;" };
   function setHostActionBusy(busy){
     hostActionInFlight = busy;
     Object.keys(HOST_BTN_LABELS).forEach(id => {
@@ -1461,7 +1467,11 @@
       playFanfare(); vibrate(20);
     }
   }
-  document.getElementById("hostNextBtn").addEventListener("click", async () => {
+  // Shared by "Next card" (from the reveal screen) and "Skip this card"
+  // (from mid-round, when someone's stuck or dropped off and there's
+  // nothing worth revealing) — both just move the room on to whatever
+  // comes after the current card.
+  async function advanceOrFinish(){
     if(hostActionInFlight) return;
     setHostActionBusy(true);
     const deck = deckById(session.deckId);
@@ -1478,7 +1488,9 @@
       pollOnce();
     }catch(e){ toast("Couldn't advance — try again."); }
     setHostActionBusy(false);
-  });
+  }
+  document.getElementById("hostNextBtn").addEventListener("click", advanceOrFinish);
+  document.getElementById("hostSkipBtn").addEventListener("click", advanceOrFinish);
 
   /* ---------- END GAME EARLY ---------- */
   document.getElementById("endGameBtnGame").addEventListener("click", () => {
